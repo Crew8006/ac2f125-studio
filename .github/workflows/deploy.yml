@@ -1,0 +1,39 @@
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download the built site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/assets
+          curl -fsSL https://ac2f125-track-porting-studio-w9p9jq.freebuff.site/ -o _site/index.html
+          for asset in $(grep -oE '\./assets/[^"]+' _site/index.html | sort -u); do
+            name="${asset#./}"
+            curl -fsSL "https://ac2f125-track-porting-studio-w9p9jq.freebuff.site/${name}" -o "_site/${name}"
+          done
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
